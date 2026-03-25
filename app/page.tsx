@@ -3,17 +3,18 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PenTool, Sparkles, Layout, Download, RefreshCcw, Loader2 } from 'lucide-react';
-import { generateStoryboard, generatePanelImage, Storyboard, Panel } from '@/lib/gemini';
+import { generateStoryboard, generatePanelImage, hasGeminiApiKey, Storyboard, Panel } from '@/lib/gemini';
 import StoryboardPanel from '@/components/StoryboardPanel';
 
 export default function MangaArtistPage() {
+  const isGeminiConfigured = hasGeminiApiKey();
   const [storyText, setStoryText] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [storyboard, setStoryboard] = useState<Storyboard | null>(null);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
 
   const handleGenerate = async () => {
-    if (!storyText.trim()) return;
+    if (!storyText.trim() || !isGeminiConfigured) return;
 
     setIsGenerating(true);
     setStoryboard(null);
@@ -90,10 +91,10 @@ export default function MangaArtistPage() {
         <div className="flex flex-col justify-center gap-6">
           <button
             onClick={handleGenerate}
-            disabled={isGenerating || !storyText.trim()}
+            disabled={isGenerating || !storyText.trim() || !isGeminiConfigured}
             className={`
               group relative flex items-center justify-center gap-3 p-6 font-black uppercase tracking-widest text-xl border-4 border-black transition-all
-              ${isGenerating || !storyText.trim() 
+              ${isGenerating || !storyText.trim() || !isGeminiConfigured
                 ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
                 : 'bg-[#FF6321] text-white hover:bg-black hover:translate-x-[-4px] hover:translate-y-[-4px] hover:shadow-[8px_8px_0px_rgba(0,0,0,1)] active:translate-x-0 active:translate-y-0 active:shadow-none'}
             `}
@@ -110,6 +111,12 @@ export default function MangaArtistPage() {
               </>
             )}
           </button>
+
+          {!isGeminiConfigured && (
+            <div className="p-4 border-2 border-black bg-[#FFF3E0] text-xs font-bold uppercase tracking-wider">
+              Configure <code>NEXT_PUBLIC_GEMINI_API_KEY</code> to enable generation.
+            </div>
+          )}
           
           <div className="p-6 border-2 border-dashed border-gray-400 rounded-xl bg-white/50">
             <h3 className="font-bold uppercase text-xs tracking-widest mb-3 flex items-center gap-2">

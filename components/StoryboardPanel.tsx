@@ -10,6 +10,8 @@ interface StoryboardPanelProps {
 }
 
 export default function StoryboardPanel({ panel, index }: StoryboardPanelProps) {
+  const isDataUrlImage = panel.image_url?.startsWith('data:');
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -25,6 +27,7 @@ export default function StoryboardPanel({ panel, index }: StoryboardPanelProps) 
             fill
             className="object-cover grayscale contrast-125"
             referrerPolicy="no-referrer"
+            unoptimized={isDataUrlImage}
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-gray-400 italic p-4 text-center text-sm">

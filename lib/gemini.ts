@@ -1,6 +1,22 @@
 import { GoogleGenAI, Type, GenerateContentResponse } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY! });
+function getGeminiApiKey(): string | undefined {
+  return process.env.NEXT_PUBLIC_GEMINI_API_KEY?.trim();
+}
+
+export function hasGeminiApiKey(): boolean {
+  return Boolean(getGeminiApiKey());
+}
+
+function getAiClient(): GoogleGenAI {
+  const apiKey = getGeminiApiKey();
+
+  if (!apiKey) {
+    throw new Error("Missing NEXT_PUBLIC_GEMINI_API_KEY");
+  }
+
+  return new GoogleGenAI({ apiKey });
+}
 
 export interface Panel {
   panel_number: number;
@@ -16,6 +32,7 @@ export interface Storyboard {
 }
 
 export async function generateStoryboard(storyText: string): Promise<Storyboard> {
+  const ai = getAiClient();
   const response = await ai.models.generateContent({
     model: "gemini-3.1-pro-preview",
     contents: `You are an expert Manga Storyboard Artist. Transform the following story into a 4-6 panel manga layout.
@@ -54,6 +71,7 @@ export async function generateStoryboard(storyText: string): Promise<Storyboard>
 }
 
 export async function generatePanelImage(prompt: string): Promise<string> {
+  const ai = getAiClient();
   const response = await ai.models.generateContent({
     model: "gemini-2.5-flash-image",
     contents: {
