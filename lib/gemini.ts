@@ -1,7 +1,3 @@
-import { GoogleGenAI, Type, GenerateContentResponse } from "@google/genai";
-
-const ai = new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY! });
-
 export interface Panel {
   panel_number: number;
   description: string;
@@ -15,66 +11,35 @@ export interface Storyboard {
   panels: Panel[];
 }
 
-export async function generateStoryboard(storyText: string): Promise<Storyboard> {
-  const response = await ai.models.generateContent({
-    model: "gemini-3.1-pro-preview",
-    contents: `You are an expert Manga Storyboard Artist. Transform the following story into a 4-6 panel manga layout.
-    
-    Story: ${storyText}
-    
-    Art Style: Modern High-Quality Manga (clean line art, screentones, dynamic ink strokes).
-    
-    Output strictly in JSON format.`,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          story_summary: { type: Type.STRING },
-          panels: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                panel_number: { type: Type.INTEGER },
-                description: { type: Type.STRING },
-                dialogue: { type: Type.STRING },
-                image_prompt: { type: Type.STRING },
-              },
-              required: ["panel_number", "description", "dialogue", "image_prompt"],
-            },
-          },
-        },
-        required: ["story_summary", "panels"],
-      },
-    },
+async function postGemini(body: Record<string, unknown>) {
+  const response = await fetch("/api/gemini", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
 
-  return JSON.parse(response.text || "{}");
+  const data = await response.json();
+
+  if (!response.ok) {
+    const errorMessage =
+      data && typeof data.error === "string"
+        ? data.error
+        : `API error: ${response.status}`;
+    throw new Error(errorMessage);
+  }
+
+  return data;
+}
+
+export async function generateStoryboard(storyText: string): Promise<Storyboard> {
+  const data = await postGemini({ action: "storyboard", storyText });
+  return JSON.parse((data?.text as string) || "{}");
 }
 
 export async function generatePanelImage(prompt: string): Promise<string> {
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash-image",
-    contents: {
-      parts: [
-        {
-          text: `High-quality modern manga panel, black and white, professional screentones, clean line art, dynamic composition: ${prompt}`,
-        },
-      ],
-    },
-    config: {
-      imageConfig: {
-        aspectRatio: "1:1",
-      },
-    },
-  });
-
-  for (const part of response.candidates?.[0]?.content?.parts || []) {
-    if (part.inlineData) {
-      return `data:image/png;base64,${part.inlineData.data}`;
-    }
+  const data = await postGemini({ action: "panel-image", prompt });
+  if (typeof data?.imageUrl === "string") {
+    return data.imageUrl;
   }
-  
   throw new Error("Failed to generate image");
 }
